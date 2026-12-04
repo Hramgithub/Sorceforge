@@ -2,7 +2,8 @@
 
 On the chosen files: the schema of the record's kind, the file format (UTF-8, 2-space indent, LF, one trailing
 newline) and the writing rules of docs/conventions.md that a script can see (dice `1d6`, characteristic
-abbreviations, yards). On the whole base, always: duplicate ids and references to records that do not exist.
+abbreviations, yards). On the whole base, always: duplicate ids, references to records that do not exist and maps
+bound to a nested place.
 
 Usage:
   python tools/check.py                 all of kb
@@ -79,6 +80,8 @@ def main() -> int:
     refs: list[tuple[Path, str, str]] = []
     rel = lambda p: p.relative_to(ROOT).as_posix()
     checked = 0
+    part_of: dict[str, str | None] = {}  # every place and the place it lies in
+    maps: list[tuple[Path, str]] = []
 
     for p, rec in records():
         if rec is None:
@@ -92,6 +95,10 @@ def main() -> int:
             checked += 1
         ids[rec["id"]].append(p)
         kinds[rec.get("kind")] += 1
+        if rec.get("kind") == "location":
+            part_of[rec["id"]] = rec.get("part_of")
+        elif rec.get("kind") == "map":
+            maps.append((p, rec.get("location")))
         for path, s in strings(rec):
             if path not in ("id", "schema") and is_ref(s, books):
                 refs.append((p, path, s))
@@ -156,6 +163,16 @@ def main() -> int:
             continue
         if r not in ids and not VIRTUAL.match(r):
             errors["ссылка на несуществующую запись"].append(f"{rel(p)}: {path} → {r}")
+    # the viewer shows a map only at a top-level place (mapsOf in kb.template.html); on the whole base, because a map
+    # is also lost when its place gets a `part_of` later
+    for p, loc in maps:
+        top, seen = loc, set()
+        while part_of.get(top) and top not in seen:
+            seen.add(top)
+            top = part_of[top]
+        if top != loc:
+            errors["карта привязана к вложенному месту и не видна в просмотрщике: location — место верхнего уровня, изображаемое место — в shows (Р-272)"].append(
+                f"{rel(p)}: location = {loc}, нужно {top}")
 
     print(f"Записей: {sum(kinds.values())} ({', '.join(f'{k} {n}' for k, n in sorted(kinds.items(), key=lambda x: str(x[0])))}); "
           f"проверено записей: {checked}; ссылок: {len(refs)}")

@@ -101,7 +101,9 @@ def main() -> int:
 
     # 1c. terms chosen while translating an English book (checks/*/new-terms.json: {en, ru, aliases, avoid, domain, ref, note, definition?});
     #     our translation — page and book come from the record in `ref`
-    by_id = {r.get("id"): r for _, r in records()}
+    # one pass, only the fields used below: the whole base twice in memory does not fit the owner's limit (tools/memguard.ps1)
+    recs = [{k: r[k] for k in ("id", "kind", "name", "sources", "quality") if k in r} for _, r in records()]
+    by_id = {r.get("id"): r for r in recs}
     for nt in sorted(ROOT.glob("checks/*/new-terms.json")):
         for g in json.loads(nt.read_text(encoding="utf-8")):
             t = term(g["en"])
@@ -159,7 +161,6 @@ def main() -> int:
     # «Антиквар» = the Investigator Handbook's «Антиквар») is the official term; so is a name printed in a fan
     # translation, unless the official record is known to be another English term (the Dark Ages «Учёный» is Scholar,
     # the Investigator Handbook's «Учёный» is Scientist — the pulp «Учёный» says so)
-    recs = [r for _, r in records()]
     flags = lambda r: (r.get("quality") or {}).get("flags") or []  # noqa: E731
     official_names = defaultdict(dict)
     for r in recs:

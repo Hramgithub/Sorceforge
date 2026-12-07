@@ -38,12 +38,12 @@
   `pipeline/source/library.json` (`folders[].path`). Inside the repository use paths relative to its root.
   External installs (Tesseract, Poppler) are the only exception.
 
-## Memory and parallel work
+## Usage limits and parallel work
 
-- Owner's rule (2026-11-26): system RAM never above 85 %. The lead runs `tools/memguard.ps1` in the background for
-  the whole session (it stops our largest python/PDF/OCR processes above the limit, log `.cache/memguard.log`) and
-  checks `pwsh -NoProfile -File tools/memguard.ps1 -Once` before launching each helper; the number of helpers is
-  not fixed — a new one only while usage is below 75 % (each helper adds ~1–1.5 %; the guard keeps 85 %).
+- Owner's rule (2026-12-07): Claude's 5-hour usage limit stays below 80 %. The lead checks it (the app's usage
+  card / `get_usage`) before launching helpers or long work and between steps; near 80 % no new work starts — the
+  current step is finished and committed, the owner is told when the limit resets, and work waits for the reset.
+- The RAM guard `tools/memguard.ps1` is no longer run (owner, 2026-12-07; the old 85 % RAM rule is withdrawn).
 - Helpers never start many python processes at once: no parallel loops of `tools/terms.py`, `pages.py` or check
   tools (each loads the whole base, ~300 MB). Look up many terms in one run: `python -B tools/terms.py w1 w2 …` or
   `--file words.txt`.

@@ -3,7 +3,7 @@
 On the chosen files: the schema of the record's kind, the file format (UTF-8, 2-space indent, LF, one trailing
 newline) and the writing rules of docs/conventions.md that a script can see (dice `1d6`, characteristic
 abbreviations, yards). On the whole base, always: duplicate ids, references to records that do not exist and maps
-bound to a nested place.
+bound to a nested place. Warnings for overview documents a release forgot to update (tools/freshness.py, Р-273).
 
 Usage:
   python tools/check.py                 all of kb
@@ -23,6 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kblib import KB, ROOT, SCHEMAS, book_ids, dump, is_ref, pick, records  # noqa: E402
 from derived import mismatches  # noqa: E402
+from freshness import stale  # noqa: E402
 from validate import Validator  # noqa: E402
 
 ATTR_WORDS = "Рассудок и Скорость — словами, «РАС», «СКО», «SAN», «MOV» — только в raw как напечатано (Р-146)"
@@ -173,6 +174,10 @@ def main() -> int:
         if top != loc:
             errors["карта привязана к вложенному месту и не видна в просмотрщике: location — место верхнего уровня, изображаемое место — в shows (Р-272)"].append(
                 f"{rel(p)}: location = {loc}, нужно {top}")
+
+    # overview documents a release forgot to update (Р-273)
+    for line in stale(kinds):
+        warnings["документы устарели — обновить при выпуске (Р-273, навык kb-release)"].append(line)
 
     print(f"Записей: {sum(kinds.values())} ({', '.join(f'{k} {n}' for k, n in sorted(kinds.items(), key=lambda x: str(x[0])))}); "
           f"проверено записей: {checked}; ссылок: {len(refs)}")

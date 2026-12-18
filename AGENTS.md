@@ -40,9 +40,10 @@
 
 ## Usage limits and parallel work
 
-- Owner's rule (2026-12-07): Claude's 5-hour usage limit stays below 80 %. The lead checks it (the app's usage
-  card / `get_usage`) before launching helpers or long work and between steps; near 80 % no new work starts — the
-  current step is finished and committed, the owner is told when the limit resets, and work waits for the reset.
+- Owner's rule (Р-274): two Claude usage limits, both apply — the 5-hour limit stays below 80 % and the weekly limit
+  stops work at 90 %. The lead checks both (the app's usage card / `get_usage`) before launching helpers or long work
+  and between steps; at either threshold no new work starts — the current step is finished and committed, the owner is
+  told when the limit resets, and work waits for the reset.
 - The RAM guard `tools/memguard.ps1` is no longer run (owner, 2026-12-07; the old 85 % RAM rule is withdrawn).
 - Helpers never start many python processes at once: no parallel loops of `tools/terms.py`, `pages.py` or check
   tools (each loads the whole base, ~300 MB). Look up many terms in one run: `python -B tools/terms.py w1 w2 …` or

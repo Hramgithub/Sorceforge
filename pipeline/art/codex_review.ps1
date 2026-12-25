@@ -5,6 +5,7 @@
 param(
     [Parameter(Mandatory)] [string]$Group,
     [Parameter(Mandatory)] [string]$Books,
+    [string]$Template = 'codex_review.md',   # codex_orient.md — check of picture orientation (skill kb-art, §6)
     [string]$Model = 'gpt-6.2-sol',
     [string]$Effort,
     [switch]$DryRun
@@ -14,9 +15,9 @@ $ErrorActionPreference = 'Stop'
 $OutputEncoding = [Text.Encoding]::UTF8
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $out = Join-Path $root '.cache\codex'
-New-Item -ItemType Directory -Force $out, (Join-Path $root '.cache\art-review\crops') | Out-Null
-$prompt = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'codex_review.md') -Raw -Encoding UTF8).Replace('{BOOKS}', $Books).Replace('{GROUP}', $Group)
-$name = "art-$Group"
+New-Item -ItemType Directory -Force $out, (Join-Path $root '.cache\art-review\crops'), (Join-Path $root '.cache\art-orient\crops') | Out-Null
+$prompt = (Get-Content -LiteralPath (Join-Path $PSScriptRoot $Template) -Raw -Encoding UTF8).Replace('{BOOKS}', $Books).Replace('{GROUP}', $Group)
+$name = "art-$([IO.Path]::GetFileNameWithoutExtension($Template) -replace '^codex_','')-$Group"
 [IO.File]::WriteAllText((Join-Path $out "$name.prompt.md"), $prompt, [Text.UTF8Encoding]::new($false))
 if ($DryRun) { "промпт: $out\$name.prompt.md"; exit 0 }
 
